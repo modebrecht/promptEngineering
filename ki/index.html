@@ -265,35 +265,8 @@
 
   .cert-actions { display: flex; justify-content: center; margin: 16px 0; }
 
-  @media print {
-    @page certificate { size: A4 portrait; margin: 13mm; }
-    body:has(#stage > .cert) { background: #fff; margin: 0; padding: 0; min-height: 0; color: #172337; }
-    body:has(#stage > .cert) > :not(.wrap),
-    body:has(#stage > .cert) > .wrap > :not(#stage),
-    #stage:has(> .cert) > :not(.cert) { display: none !important; }
-    body:has(#stage > .cert) .wrap { max-width: none; margin: 0; }
-    #stage > .cert {
-      page: certificate; break-inside: avoid; margin: 0; min-height: 267mm;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 16mm 10mm; color: #172337; background: #fffdf8;
-      border: 4px double #ad8435; border-radius: 10px; box-shadow: none;
-      print-color-adjust: exact; -webkit-print-color-adjust: exact;
-    }
-    .cert .trophy { color: #98701f; filter: none; width: 56pt; height: 56pt; }
-    .cert .eyebrow { color: #755715; font-size: 11pt; letter-spacing: .26em; }
-    .cert h2 { font: 700 31pt/1.08 Georgia, serif; margin: 9pt 0 4pt; }
-    .cert .who { color: #172337; font-size: 24pt; line-height: 1.15; min-height: 0; max-width: 100%; overflow-wrap: anywhere; }
-    .cert .what { color: #394b61; font-size: 13pt; margin: 7pt 0; }
-    .cert .date { color: #394b61; font-size: 10pt; margin: 16pt 0 0; }
-    .cert .cert-badges { width: 100%; gap: 7pt; margin: 17pt 0 0; }
-    .cert .cert-badges .mini {
-      width: 74pt; min-height: 65pt; aspect-ratio: auto; padding: 5pt; gap: 3pt;
-      color: #34465e; background: #f9f4e8; border: 1px solid #c5ae76; box-shadow: none;
-    }
-    .cert .cert-badges .mini > svg { width: 19pt; height: 19pt; filter: none; }
-    .cert .cert-badges .mini .mname { display: block; color: #172337; font-size: 7.5pt; }
-    .cert .cert-badges .mini .mstars { background: #172337; padding: 2pt 3pt; border-radius: 3pt; }
-    .cert .cert-badges .mini::after { display: none; }
+  body:has(#stage > .cert) .inv-btn {
+    position: static; width: fit-content; margin: 18px auto 0;
   }
 
   /* Sammelkarte */
@@ -1161,7 +1134,7 @@ Erklärung: Damit bringst du Texte aufs Papier.</p></div>
         ]
       },
       {
-        q: "Ein Video zeigt einen Star, der etwas sehr Seltsames sagt. Was machst du zuerst?",
+        q: "Ein Video zeigt eine bekannte Person, die etwas sehr Seltsames sagt. Was machst du zuerst?",
         options: [
           { t: "Ich prüfe, wer es gepostet hat und ob seriöse Medien darüber berichten.", ok: true, why: "Richtig. Die Quelle ist der beste Hinweis." },
           { t: "Ich teile es sofort mit allen.", why: "Wenn es ein Fake ist, verbreitest du eine Lüge." },
@@ -1867,7 +1840,6 @@ function renderFinish() {
       <label class="name-field" for="name">Dein Vorname
         <input id="name" type="text" maxlength="40" autocomplete="given-name" value="${esc(state.name)}" placeholder="z. B. Lea">
       </label>
-      <p class="note" style="margin:0">Dein Name bleibt nur auf diesem Gerät.</p>
     </section>
     <section class="card cert" aria-labelledby="cert-title">
       <div class="trophy">${ICONS.trophy}</div>
@@ -1878,10 +1850,28 @@ function renderFinish() {
       <div class="cert-badges">${badges}</div>
       <p class="date">${esc(date)}</p>
     </section>
-    <div class="cert-actions"><button class="btn" id="print-certificate" type="button">Urkunde als PDF speichern</button></div>
-    <p class="note">Zeig diesen Bildschirm deiner Lehrperson.</p>
+    <div class="cert-actions"><button class="btn" id="download-certificate" type="button">Urkunde als PDF herunterladen</button></div>
     ${r2 === r2n ? "" : `<div style="text-align:center;margin-top:14px"><button class="btn ghost" type="button" id="to-bonus">${r2 ? "Runde 2 weiterspielen" : "Runde 2 starten"} ${ICONS.arrow}</button></div>`}`;
-  $("print-certificate").addEventListener("click", () => window.print());
+  const pdfButton = $("download-certificate");
+  pdfButton.addEventListener("click", async () => {
+    pdfButton.disabled = true;
+    try {
+      const { buildCertificatePDF } = await import("./certificate-pdf.js");
+      const pdf = await buildCertificatePDF($("stage").querySelector(".cert"));
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "IB-PE-Urkunde.pdf";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch {
+      toast("Die Urkunde konnte nicht heruntergeladen werden. Versuch es nochmals.");
+    } finally {
+      pdfButton.disabled = false;
+    }
+  });
   $("name").addEventListener("input", (e) => {
     state.name = e.target.value.slice(0, 40);
     save();
